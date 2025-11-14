@@ -27,8 +27,14 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
+        'birth_date',
+        'profile_picture',
+        'description',
+        'is_public',
+        'is_admin'
     ];
 
     /**
@@ -62,8 +68,8 @@ class User extends Authenticatable
      * Defines a one-to-many relationship:
      * a user can have multiple cards.
      */
-    public function cards(): HasMany
+    public function content(): HasMany
     {
-        return $this->hasMany(Card::class);
+        return $this->hasMany(Content::class);
     }
 }
