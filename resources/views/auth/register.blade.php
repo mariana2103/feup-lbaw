@@ -41,13 +41,16 @@
                         class="h-24 w-24 rounded-full object-cover border border-border"
                     />
 
-                    <input 
-                        type="file" 
-                        name="profile_picture" 
-                        accept="image/*"
-                        class="text-sm"
-                        onchange="loadPreview(event)"
-                    >
+                    <label class="cursor-pointer text-sm text-primary hover:underline">
+                        Choose profile picture (optional)
+                        <input 
+                            type="file" 
+                            name="profile_picture" 
+                            accept="image/*"
+                            class="hidden"
+                            onchange="loadPreview(event)"
+                        >
+                    </label>
                 </div>
 
                 <script>

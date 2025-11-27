@@ -1,11 +1,10 @@
 <?php
-
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use App\Models\User;
 
@@ -54,7 +53,8 @@ class RegisterController extends Controller
      *             @OA\Property(property="password", type="string", format="password", example="secret123"),
      *             @OA\Property(property="password_confirmation", type="string", format="password", example="secret123"),
      *             @OA\Property(property="description", type="string", example="Hello, I am John!"),
-     *             @OA\Property(property="is_public", type="boolean", example=true)
+     *             @OA\Property(property="is_private", type="boolean", example=false),
+     *             @OA\Property(property="profile_picture", type="string", format="binary", description="Profile picture upload")
      *         )
      *     ),
      *     @OA\Response(
@@ -69,35 +69,37 @@ class RegisterController extends Controller
      */
     public function register(Request $request)
     {
-        $request->validate([
-            'name'        => 'required|string|max:255',
-            'username'    => 'required|string|max:255|unique:users,username',
-            'email'       => 'required|email|max:255|unique:users,email',
-            'birth_date'  => 'required|date',
-            'password'    => 'required|min:6|confirmed',
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'username' => 'required|string|max:255|unique:users',
+            'email' => 'required|email|unique:users',
+            'birth_date' => 'required|date',
             'description' => 'nullable|string',
-            'is_public'   => 'nullable|boolean',
+            'is_private' => 'nullable|boolean',
+            'password' => 'required|string|min:8|confirmed',
+            'profile_picture' => 'nullable|image|max:2048',
         ]);
 
-        // Create user
+        // Se não houver upload de foto, usa o placeholder
+        if ($request->hasFile('profile_picture')) {
+            $path = $request->file('profile_picture')->store('profile_pictures', 'public');
+        } else {
+            $path = 'placeholder.jpg'; // ou o caminho correto do seu placeholder
+        }
+
         $user = User::create([
-            'name'        => $request->name,
-            'username'    => $request->username,
-            'email'       => $request->email,
-            'password'    => $request->password,  // hashed automatically!
-            'birth_date'  => $request->birth_date,
-            'description' => $request->description,
-            'is_public'   => $request->is_private ? false : true,
-            'is_admin'    => false,
+            'name' => $validated['name'],
+            'username' => $validated['username'],
+            'email' => $validated['email'],
+            'birth_date' => $validated['birth_date'],
+            'description' => $validated['description'] ?? null,
+            'is_private' => $request->has('is_private'),
+            'password' => Hash::make($validated['password']),
+            'profile_picture' => $path,
         ]);
 
-        // Login the new user
-        Auth::login($user);
+        auth()->login($user);
 
-        $request->session()->regenerate();
-
-        return redirect()->route('pages.profile.show')
-            ->with('success', 'Account created successfully!');
+        return redirect()->route('home');
     }
 }
-
